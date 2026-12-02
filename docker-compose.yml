@@ -1,0 +1,110 @@
+# =============================================================================
+# product_service - orquestación local con Docker Compose v2
+#
+#   db       PostgreSQL 17 (imagen local postgres:17). Solo en la red interna,
+#            SIN puertos publicados al host. Datos en el volumen "pgdata".
+#   migrate  Tarea de un solo uso: aplica migraciones y carga datos de ejemplo
+#            y termina. Así varias réplicas de "web" no migran a la vez.
+#   web      Django + DRF servido con Gunicorn (imagen construida con el Dockerfile).
+#
+# Credenciales: NUNCA escritas aquí. Compose lee el archivo .env (no versionado)
+# para interpolar ${VARIABLE}; ver .env.example. ":?" aborta si falta la variable.
+# =============================================================================
+
+name: product_service   # prefijo de contenedores, red y volumen (no choca con otros proyectos)
+
+# Variables comunes de Django (ancla YAML reutilizada por "web" y "migrate").
+x-django-env: &django-env
+  DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Define DJANGO_SECRET_KEY en .env}
+  DJANGO_DEBUG: ${DJANGO_DEBUG:-False}
+  DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}
+  POSTGRES_DB: ${POSTGRES_DB:?Define POSTGRES_DB en .env}
+  POSTGRES_USER: ${POSTGRES_USER:?Define POSTGRES_USER en .env}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD en .env}
+  # El host de la base es el NOMBRE DEL SERVICIO: el DNS interno de Docker
+  # resuelve "db" a la IP del contenedor dentro de la red "backend".
+  POSTGRES_HOST: db
+  POSTGRES_PORT: "5432"
+
+# Endurecimiento común para los contenedores Python.
+x-hardening: &hardening
+  read_only: true                 # sistema de archivos raíz de solo lectura
+  tmpfs:
+    - /tmp                        # única zona escribible (temporal, en memoria)
+  security_opt:
+    - no-new-privileges:true      # impide escalar privilegios (setuid, etc.)
+  cap_drop:
+    - ALL                         # Gunicorn en el puerto 8000 no necesita capabilities
+
+services:
+  db:
+    image: postgres:17            # imagen ya presente en el equipo
+    pull_policy: missing          # solo descarga si no existe localmente
+    environment:
+      # Solo las variables que PostgreSQL necesita (segregación: la base no
+      # recibe DJANGO_SECRET_KEY ni nada de la aplicación).
+      POSTGRES_DB: ${POSTGRES_DB:?Define POSTGRES_DB en .env}
+      POSTGRES_USER: ${POSTGRES_USER:?Define POSTGRES_USER en .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD en .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data   # PGDATA de la imagen postgres:17
+    networks:
+      - backend
+    # Sin "ports:": la base NO es accesible desde el host, solo desde la red interna.
+    healthcheck:
+      # $$ escapa el $ para que la variable la expanda el shell del contenedor.
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
+
+  migrate:
+    build: .
+    image: product_service-web:latest
+    command: ["sh", "-c", "python manage.py migrate --noinput && python manage.py seed_products"]
+    environment: *django-env
+    <<: *hardening
+    depends_on:
+      db:
+        condition: service_healthy   # espera a que pg_isready responda
+    networks:
+      - backend
+    restart: "no"
+
+  web:
+    build: .
+    image: product_service-web:latest
+    environment:
+      <<: *django-env
+      WEB_CONCURRENCY: ${WEB_CONCURRENCY:-2}   # workers de Gunicorn por contenedor
+    <<: *hardening
+    ports:
+      # Solo en localhost del host. Rango 8000-8001 para permitir
+      # `docker compose up --scale web=2` (cada réplica toma un puerto libre).
+      - "127.0.0.1:8000-8001:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    networks:
+      - backend    # para hablar con db
+      - frontend   # para publicar el puerto al host
+    # El HEALTHCHECK viene definido en el Dockerfile (GET /health/).
+    stop_grace_period: 30s   # tiempo para el apagado ordenado de Gunicorn
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 256M
+
+networks:
+  backend:
+    internal: true   # red aislada: sin salida a internet ni acceso desde el host
+  frontend: {}       # red bridge normal, solo la usa "web" para publicar su puerto
+
+volumes:
+  pgdata: {}         # persiste los datos de PostgreSQL entre reinicios/recreaciones
