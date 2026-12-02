@@ -1,0 +1,27 @@
+# Lo que NO entra al contexto de build (imagen más pequeña y sin secretos)
+.git/
+.gitignore
+.venv/
+venv/
+# IA: api/__pycache__/ aparecía dentro de la imagen aunque "__pycache__/" estaba listado
+# → Solución manual: en .dockerignore los patrones se evalúan relativos a la RAÍZ del
+# contexto (sintaxis Go filepath.Match), así que "__pycache__/" solo excluía ./__pycache__.
+# Se usa el comodín "**/" para excluirlo en cualquier subcarpeta.
+**/__pycache__/
+**/*.py[cod]
+.env
+.env.*
+db.sqlite3
+db.sqlite3-journal
+staticfiles/
+evidencias/
+*.md
+*.log
+Dockerfile
+docker-compose.yml
+.dockerignore
+.agents/
+.codex/
+.vscode/
+.idea/
+postman/
