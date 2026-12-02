@@ -1,0 +1,7 @@
+[
+  {"model": "api.product", "pk": 1, "fields": {"nombre": "Laptop Lenovo ThinkPad E14", "precio": "3499.90", "stock": 12, "categoria": "Laptops", "creado": "2026-12-02T10:00:00-05:00", "actualizado": "2026-12-02T10:00:00-05:00"}},
+  {"model": "api.product", "pk": 2, "fields": {"nombre": "Mouse inalámbrico Logitech M185", "precio": "59.90", "stock": 80, "categoria": "Periféricos", "creado": "2026-12-02T10:00:00-05:00", "actualizado": "2026-12-02T10:00:00-05:00"}},
+  {"model": "api.product", "pk": 3, "fields": {"nombre": "Monitor LG 24\" IPS", "precio": "649.00", "stock": 20, "categoria": "Monitores", "creado": "2026-12-02T10:00:00-05:00", "actualizado": "2026-12-02T10:00:00-05:00"}},
+  {"model": "api.product", "pk": 4, "fields": {"nombre": "Teclado mecánico Redragon K552", "precio": "169.00", "stock": 35, "categoria": "Periféricos", "creado": "2026-12-02T10:00:00-05:00", "actualizado": "2026-12-02T10:00:00-05:00"}},
+  {"model": "api.product", "pk": 5, "fields": {"nombre": "SSD Kingston NV2 1TB", "precio": "289.50", "stock": 40, "categoria": "Almacenamiento", "creado": "2026-12-02T10:00:00-05:00", "actualizado": "2026-12-02T10:00:00-05:00"}}
+]

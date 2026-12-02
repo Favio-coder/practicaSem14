@@ -1,0 +1,5 @@
+# Dependencias de product_service (versiones fijadas para builds reproducibles)
+Django==5.2.20              # 5.x LTS (soporte de seguridad hasta abril 2028)
+djangorestframework==3.16.1 # compatible con Django 5.2
+gunicorn==23.0.0            # servidor WSGI de producción (nunca runserver en contenedor)
+psycopg2-binary==2.9.10     # driver PostgreSQL con libpq incluida (no requiere gcc en la imagen)

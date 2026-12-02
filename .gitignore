@@ -1,0 +1,22 @@
+# Secretos: solo se versiona .env.example
+.env
+.env.*
+!.env.example
+
+# Bases locales de desarrollo
+db.sqlite3
+db.sqlite3-journal
+
+# Python
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+staticfiles/
+
+# Herramientas locales
+.agents/
+.codex/
+.vscode/
+.idea/
+*.log
