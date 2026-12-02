@@ -81,9 +81,13 @@ services:
       WEB_CONCURRENCY: ${WEB_CONCURRENCY:-2}   # workers de Gunicorn por contenedor
     <<: *hardening
     ports:
-      # Solo en localhost del host. Rango 8000-8001 para permitir
-      # `docker compose up --scale web=2` (cada réplica toma un puerto libre).
-      - "127.0.0.1:8000-8001:8000"
+      # Solo en localhost del host (no accesible desde otras máquinas de la red).
+      # IA: con "127.0.0.1:8000-8001:8000" fijo, una sola réplica a veces quedaba en
+      # 8001 → Solución manual: Docker asigna cualquier puerto libre del rango, así que
+      # por defecto se publica el 8000 fijo y el rango solo se usa al escalar:
+      #   WEB_PORTS=8000-8001 docker compose up -d --scale web=2
+      # (dos réplicas no pueden compartir el mismo puerto del host).
+      - "127.0.0.1:${WEB_PORTS:-8000}:8000"
     depends_on:
       db:
         condition: service_healthy
